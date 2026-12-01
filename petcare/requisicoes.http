@@ -1,0 +1,400 @@
+@base = http://localhost/petcare
+@email = recepcao@petcare.example
+@senha = PetCare123!
+@inexistente = 4294967295
+@token = {{login.response.body.$.token}}
+@tutorId = {{criarTutor.response.body.$.id}}
+@petId = {{criarPet.response.body.$.id}}
+@tokenExpiracao = {{loginExpiracao.response.body.$.token}}
+
+# Execute de cima para baixo após importar banco.sql.
+# As referências de resposta foram escritas para o REST Client do VS Code.
+
+### Listar tutores (200)
+GET {{base}}/tutores
+
+### Consultar tutor de exemplo (200)
+GET {{base}}/tutores/1
+
+### Consultar pets do tutor (200)
+GET {{base}}/tutores/1/pets
+
+### Consultar tutor inexistente (404)
+GET {{base}}/tutores/{{inexistente}}
+
+### Consultar pets de tutor inexistente (404)
+GET {{base}}/tutores/{{inexistente}}/pets
+
+### Listar pets (200)
+GET {{base}}/pets
+
+### Filtrar pets por espécie (200)
+GET {{base}}/pets?especie=gato
+
+### Filtrar por espécie sem resultados (200)
+GET {{base}}/pets?especie=inexistente
+
+### Consultar pet com nome do tutor (200)
+GET {{base}}/pets/1
+
+### Consultar pet inexistente (404)
+GET {{base}}/pets/{{inexistente}}
+
+### Rota inválida (404)
+GET {{base}}/consulta
+
+### Método sem rota (404)
+PATCH {{base}}/pets/1
+
+### Acesso direto ao script do banco (404)
+GET {{base}}/banco.sql
+
+### Acesso direto à configuração do Apache (404)
+GET {{base}}/.htaccess
+
+### Login com JSON malformado (400)
+POST {{base}}/login
+Content-Type: application/json
+
+{"email":
+
+### Login com JSON válido que não é objeto (422)
+POST {{base}}/login
+Content-Type: application/json
+
+[]
+
+### Login com campos inválidos (422)
+POST {{base}}/login
+Content-Type: application/json
+
+{
+  "email": "incorreto",
+  "senha": ""
+}
+
+### Login com e-mail inexistente (401)
+POST {{base}}/login
+Content-Type: application/json
+
+{
+  "email": "ausente@example.com",
+  "senha": "{{senha}}"
+}
+
+### Login com senha incorreta (401)
+POST {{base}}/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "senha": "senha-incorreta"
+}
+
+### Criar tutor sem token e com JSON malformado (401)
+POST {{base}}/tutores
+Content-Type: application/json
+
+{
+
+### Alterar tutor sem token (401)
+PUT {{base}}/tutores/{{inexistente}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves",
+  "telefone": "(61) 90000-2001",
+  "email": "marina.teste@example.com"
+}
+
+### Excluir tutor sem token (401)
+DELETE {{base}}/tutores/1
+
+### Criar pet sem token (401)
+POST {{base}}/pets
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.25,
+  "tutor_id": 1
+}
+
+### Alterar pet sem token (401)
+PUT {{base}}/pets/{{inexistente}}
+Content-Type: application/json
+
+{
+
+### Excluir pet sem token (401)
+DELETE {{base}}/pets/1
+
+### Logout sem token (401)
+POST {{base}}/logout
+
+### Logout com token bem formado e desconhecido (401)
+POST {{base}}/logout
+Authorization: Bearer 0000000000000000000000000000000000000000000000000000000000000000
+
+### Logout com token malformado (401)
+POST {{base}}/logout
+Authorization: Bearer teste
+
+### Login para operações protegidas (200)
+# @name login
+POST {{base}}/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "senha": "{{senha}}"
+}
+
+### Criar tutor com corpo vazio (400)
+POST {{base}}/tutores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+
+
+### Criar tutor com campos inválidos (422)
+POST {{base}}/tutores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "A",
+  "telefone": "",
+  "email": "incorreto"
+}
+
+### Criar tutor com nome e telefone compostos de espaços Unicode (422)
+POST {{base}}/tutores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"nome":"\u00a0\u00a0","telefone":"\u00a0","email":"espacos@example.com"}
+
+### Criar tutor com e-mail já cadastrado (409)
+POST {{base}}/tutores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves",
+  "telefone": "(61) 90000-2001",
+  "email": "helena@example.com"
+}
+
+### Criar tutor (201)
+# @name criarTutor
+POST {{base}}/tutores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves",
+  "telefone": "(61) 90000-2001",
+  "email": "marina.teste@example.com"
+}
+
+### Consultar pets de tutor sem pets (200)
+GET {{base}}/tutores/{{tutorId}}/pets
+
+### Alterar tutor inexistente (404)
+PUT {{base}}/tutores/{{inexistente}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves",
+  "telefone": "(61) 90000-2001",
+  "email": "marina.teste@example.com"
+}
+
+### Alterar tutor com campos inválidos (422)
+PUT {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Alterar tutor para e-mail já cadastrado (409)
+PUT {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves",
+  "telefone": "(61) 90000-2001",
+  "email": "miguel@example.com"
+}
+
+### Alterar tutor mantendo o próprio e-mail (200)
+PUT {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Marina Alves Costa",
+  "telefone": "(61) 90000-2001",
+  "email": "marina.teste@example.com"
+}
+
+### Criar pet com campos inválidos (422)
+POST {{base}}/pets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "F",
+  "especie": "peixe",
+  "raca": [],
+  "data_nascimento": "2023-02-29",
+  "peso_kg": 0,
+  "tutor_id": {{inexistente}}
+}
+
+### Criar pet de tutor inexistente (422)
+POST {{base}}/pets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.25,
+  "tutor_id": {{inexistente}}
+}
+
+### Criar pet (201)
+# @name criarPet
+POST {{base}}/pets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.25,
+  "tutor_id": {{tutorId}}
+}
+
+### Consultar pet criado com nome do tutor (200)
+GET {{base}}/pets/{{petId}}
+
+### Consultar vínculo recém-criado (200)
+GET {{base}}/tutores/{{tutorId}}/pets
+
+### Alterar pet inexistente (404)
+PUT {{base}}/pets/{{inexistente}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.25,
+  "tutor_id": {{tutorId}}
+}
+
+### Alterar pet com JSON malformado (400)
+PUT {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"nome":
+
+### Alterar pet com data futura e peso acima do limite (422)
+PUT {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2999-01-01",
+  "peso_kg": 201,
+  "tutor_id": {{tutorId}}
+}
+
+### Alterar pet para tutor inexistente (422)
+PUT {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.25,
+  "tutor_id": {{inexistente}}
+}
+
+### Alterar pet (200)
+PUT {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Fubá Costa",
+  "especie": "gato",
+  "raca": null,
+  "data_nascimento": "2022-05-11",
+  "peso_kg": 4.5,
+  "tutor_id": {{tutorId}}
+}
+
+### Excluir tutor que ainda possui pet (409)
+DELETE {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+
+### Excluir pet (204)
+DELETE {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+
+### Excluir pet já removido (404)
+DELETE {{base}}/pets/{{petId}}
+Authorization: Bearer {{token}}
+
+### Excluir tutor após remover o pet (204)
+DELETE {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+
+### Excluir tutor já removido (404)
+DELETE {{base}}/tutores/{{tutorId}}
+Authorization: Bearer {{token}}
+
+### Logout (204)
+POST {{base}}/logout
+Authorization: Bearer {{token}}
+
+### Reutilizar token revogado (401)
+POST {{base}}/logout
+Authorization: Bearer {{token}}
+
+### Login para testar expiração (200)
+# @name loginExpiracao
+POST {{base}}/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "senha": "{{senha}}"
+}
+
+### Rejeitar token expirado (401)
+# Antes de enviar, expire este token no banco seguindo o README.
+POST {{base}}/logout
+Authorization: Bearer {{tokenExpiracao}}

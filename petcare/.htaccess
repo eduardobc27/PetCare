@@ -1,0 +1,9 @@
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# O Apache bloqueia arquivos como .htaccess antes de executar o roteador.
+ErrorDocument 403 /petcare/index.php
+
+# Somente o roteador atende requisições HTTP, inclusive as de arquivos auxiliares.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
